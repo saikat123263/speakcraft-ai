@@ -33,6 +33,86 @@ Works **100% out of the box** with zero external API keys using built-in multili
 
 ---
 
+## Working Flow
+
+### 1. End-to-End User & Data Flow
+
+```mermaid
+flowchart TD
+    A["1. Studio Setup\nSelect Language, Proficiency Level,\nAI Human Coach & Topic/Scenario"] --> B["2. Interactive Conversation\nVoice Mode (Web Speech STT + Mic Meter)\nor Text Mode + Starter Hints"]
+    B --> C["3. AI Coach Response Engine\nBuilt-in Multilingual Coach\n(or Optional Gemini 4 Hydrogen)"]
+    C --> D["4. Animated Human Studio\n60fps SVG Face + Viseme Lip-Sync\n+ Web Speech TTS Playback"]
+    D -->|Next Turn| B
+    B -->|Finish & Assess| E["5. Assessment & Error Analyzer\n6-Dimension Scoring + Inline Error Spans\n+ Sentence Rewrites & Vocab Upgrades"]
+    E --> F["6. Persistent Progress Store\nlocalStorage History, Score Trajectory,\nWeakness Trends & Targeted Drills"]
+    F -->|Practice Weak Area Next| A
+```
+
+### 2. Step-by-Step Working Pipeline
+
+1. **Session Configuration (`PracticeStudio.tsx` + `src/data/*`)**
+   - The user picks one of **8 languages** (`languages.ts`), **proficiency level** (`beginner`, `intermediate`, `advanced`), **AI coach** (`characters.ts`), and **topic/scenario** (`scenarios.ts`), or enters a custom scenario prompt.
+   - Switching any configuration resets the studio cleanly and loads the coach's localized greeting in the target language.
+
+2. **Dual-Mode Input & Speech Telemetry (`speechService.ts`)**
+   - **Voice Mode:** Uses browser `SpeechRecognition` / `webkitSpeechRecognition` with the selected language's BCP-47 tag plus a Web Audio API `AnalyserNode` microphone meter. Captures live interim text, final transcripts, recognition confidence (`0..1`), turn duration, and words-per-minute (WPM).
+   - **Text Mode:** Tracks composing duration and lets users type freely or insert localized starter prompts.
+
+3. **Conversational AI & Expression Selection (`conversationEngine.ts`)**
+   - **Built-in Engine (Default):** Evaluates each user turn for quick inline mistakes, extracts context keywords, tracks turn progression across scenario follow-ups, chooses a responsive `CharacterExpression` (`encouraging`, `impressed`, `curious`, `emphatic`), and attaches a subtle coaching tip.
+   - **Optional Gemini 4 Hydrogen Mode:** When a Gemini API key is configured in **Settings** (`VITE_GEMINI_API_KEY` or browser `localStorage`), `conversationEngine.ts` dynamically loads `@google/genai` and calls `ai.interactions.create({ model: 'gemini-4-hydrogen', previous_interaction_id, response_format })` for stateful multi-turn dialogue and LLM-powered assessment, falling back cleanly to the built-in engine on error.
+
+4. **Real-Time Animated Human Rendering (`AnimatedCoach.tsx`)**
+   - When the AI coach speaks, `speechService.speak()` matches the best system/neural voice for the chosen language and character pitch/rate, emitting real-time **viseme frames** (`openness`, `width`, `roundness`) from `onboundary` events and character-level phoneme timelines.
+   - A `requestAnimationFrame` loop interpolates facial bones and SVG paths at 60fps: chest breathing, idle sway, randomized blinking, iris micro-saccades, listening head nods, eyebrow tilt, smile curves, and articulated lip/teeth/jaw motion.
+
+5. **Linguistic Error Analysis & 6-Dimension Assessment (`analyzer.ts` + `AssessmentReport.tsx`)**
+   - Clicking **Finish & Assess** evaluates every user turn across 4 error categories (**Grammar**, **Word Usage**, **Hesitation / Fillers**, **Unclear / Hedging**) and computes:
+     - **Fluency, Confidence, Grammar, Vocabulary, Pronunciation, Clarity** (`0–100` each) and overall CEFR readiness band.
+     - **Ordered Sentence Rewrites:** Applies fixes longest-span-first (avoiding partial replacement collisions) to produce side-by-side **Original → Corrected → Elevated** sentences with one-click voice playback.
+     - **Vocabulary Upgrades & Action Drills:** Suggests sharper alternatives for generic words and generates 3 drills targeting the user's lowest-scoring dimensions.
+
+6. **Longitudinal Progress Tracking (`storage.ts` + `ProgressTracker.tsx`)**
+   - Every completed session is saved to `localStorage` alongside optional starter baseline sessions (`seedSessions.ts`, clearable anytime).
+   - `computeProgressSummary()` aggregates score deltas, active practice days, average WPM, recurring error counts, and per-dimension trajectories into interactive SVG line charts and a clickable session archive.
+
+---
+
+## Project Structure
+
+```text
+speakcraft-ai/
+├── index.html
+├── package.json
+├── vite.config.ts
+├── tsconfig.json
+├── .env.example
+└── src/
+    ├── App.tsx                     # Root state, navigation & workspace coordinator
+    ├── types/communication.ts      # Core TypeScript domain models
+    ├── data/
+    │   ├── languages.ts            # 8 languages, fillers, hints, cultural tips
+    │   ├── characters.ts           # 4 animated human coach profiles & openers
+    │   ├── scenarios.ts            # Daily, Interview, Public Speaking & Social scenarios
+    │   └── seedSessions.ts         # Optional sample starter history
+    ├── engine/
+    │   ├── speechService.ts        # Web Speech STT/TTS, visemes & voice selection
+    │   ├── conversationEngine.ts   # Built-in dialogue + optional Gemini 4 Hydrogen
+    │   ├── analyzer.ts             # Error detection, 6-dim scoring, rewrites & drills
+    │   ├── storage.ts              # localStorage persistence & progress aggregation
+    │   └── __tests__/              # Vitest unit test suites
+    └── components/
+        ├── Navbar.tsx              # Top navigation & engine indicator
+        ├── AnimatedCoach.tsx       # 60fps animated SVG human studio engine
+        ├── PracticeStudio.tsx      # Setup ribbon, coach stage & voice/text chat
+        ├── AssessmentReport.tsx    # Radar chart, error highlights & feedback cards
+        ├── ProgressTracker.tsx     # Score trajectory, weakness bars & archive
+        ├── CoachGallery.tsx        # Multilingual coach & voice preview gallery
+        └── SettingsModal.tsx       # Gemini key, voice picker & JSON export
+```
+
+---
+
 ## Tech Stack
 
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons
