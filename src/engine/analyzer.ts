@@ -35,6 +35,35 @@ const GRAMMAR_AND_USAGE_RULES: PatternRule[] = [
     languages: ['en-US'],
   },
   {
+    id: 'en-missing-apostrophe',
+    regex: /\b(dont|cant|wont|didnt|doesnt|isnt|arent|wasnt|werent|havent|hasnt|im|ive)\b/gi,
+    category: 'grammar',
+    severity: 'minor',
+    explanation: 'Add an apostrophe for standard contractions.',
+    replaceWith: (m) => {
+      const map: Record<string, string> = {
+        dont: "don't",
+        cant: "can't",
+        wont: "won't",
+        didnt: "didn't",
+        doesnt: "doesn't",
+        isnt: "isn't",
+        arent: "aren't",
+        wasnt: "wasn't",
+        werent: "weren't",
+        havent: "haven't",
+        hasnt: "hasn't",
+        im: "I'm",
+        ive: "I've",
+      };
+      const fixed = map[m.toLowerCase()] ?? m;
+      return m[0] === m[0].toUpperCase() && !fixed.startsWith('I')
+        ? fixed.charAt(0).toUpperCase() + fixed.slice(1)
+        : fixed;
+    },
+    languages: ['en-US'],
+  },
+  {
     id: 'en-sv-i-goes',
     regex: /\bI\s+(goes|is|has|are|were)\b/gi,
     category: 'grammar',
@@ -47,6 +76,27 @@ const GRAMMAR_AND_USAGE_RULES: PatternRule[] = [
       if (lower.endsWith('has')) return 'I have';
       return 'I was';
     },
+    languages: ['en-US'],
+  },
+  {
+    id: 'en-am-agree',
+    regex: /\b(I am|I'm)\s+(agree|belong|depend|work here every)\b/gi,
+    category: 'grammar',
+    severity: 'key_fix',
+    explanation: 'Action/stative verbs like "agree" or "belong" do not take "am" ("I agree", not "I am agree").',
+    replaceWith: (m) => {
+      const verb = m.split(/\s+/).slice(-1)[0];
+      return `I ${verb.toLowerCase()}`;
+    },
+    languages: ['en-US'],
+  },
+  {
+    id: 'en-can-able',
+    regex: /\b(can|could)\s+able\s+to\b/gi,
+    category: 'grammar',
+    severity: 'moderate',
+    explanation: 'Use either "can / could" or "am / was able to"—never combine both.',
+    replaceWith: (m) => (/^could/i.test(m) ? 'could' : 'can'),
     languages: ['en-US'],
   },
   {
@@ -70,6 +120,33 @@ const GRAMMAR_AND_USAGE_RULES: PatternRule[] = [
     languages: ['en-US'],
   },
   {
+    id: 'en-sv-plural-was',
+    regex: /\b(they|we|you|people)\s+(was|is|has)\b/gi,
+    category: 'grammar',
+    severity: 'key_fix',
+    explanation: 'Plural subjects and "you" take "were", "are", or "have".',
+    replaceWith: (m) => {
+      const [subj, verb] = m.split(/\s+/);
+      const v = verb.toLowerCase();
+      const map: Record<string, string> = { was: 'were', is: 'are', has: 'have' };
+      return `${subj} ${map[v] ?? v}`;
+    },
+    languages: ['en-US'],
+  },
+  {
+    id: 'en-everyone-are',
+    regex: /\b(everyone|everybody|someone|somebody|anyone|nobody)\s+(are|were|have)\b/gi,
+    category: 'grammar',
+    severity: 'moderate',
+    explanation: 'Indefinite pronouns like "everyone" and "someone" are singular ("is", "was", "has").',
+    replaceWith: (m) => {
+      const [subj, verb] = m.split(/\s+/);
+      const map: Record<string, string> = { are: 'is', were: 'was', have: 'has' };
+      return `${subj} ${map[verb.toLowerCase()] ?? verb}`;
+    },
+    languages: ['en-US'],
+  },
+  {
     id: 'en-didnt-past',
     regex: /\b(didn't|did not)\s+(went|came|saw|knew|made|took|told|ate|wrote)\b/gi,
     category: 'grammar',
@@ -89,6 +166,27 @@ const GRAMMAR_AND_USAGE_RULES: PatternRule[] = [
         wrote: 'write',
       };
       return `${aux} ${baseMap[past.toLowerCase()] ?? past}`;
+    },
+    languages: ['en-US'],
+  },
+  {
+    id: 'en-past-cue-present',
+    regex: /\b(yesterday|last\s+week|last\s+month|last\s+year)\s+I\s+(go|see|come|eat|make|take)\b/gi,
+    category: 'grammar',
+    severity: 'moderate',
+    explanation: 'Past time markers ("yesterday", "last week") require a past-tense verb.',
+    replaceWith: (m) => {
+      const parts = m.split(/\s+/);
+      const verb = parts[parts.length - 1].toLowerCase();
+      const pastMap: Record<string, string> = {
+        go: 'went',
+        see: 'saw',
+        come: 'came',
+        eat: 'ate',
+        make: 'made',
+        take: 'took',
+      };
+      return `${parts.slice(0, -1).join(' ')} ${pastMap[verb] ?? verb}`;
     },
     languages: ['en-US'],
   },
@@ -125,7 +223,7 @@ const GRAMMAR_AND_USAGE_RULES: PatternRule[] = [
   },
   {
     id: 'en-uncountable-plural',
-    regex: /\b(informations|advices|equipments|furnitures|knowledges|peoples)\b/gi,
+    regex: /\b(informations|advices|equipments|furnitures|knowledges|luggages|staffs|peoples)\b/gi,
     category: 'grammar',
     severity: 'moderate',
     explanation: 'This noun is uncountable (or already plural in standard usage) and does not take a trailing "-s".',
@@ -253,12 +351,30 @@ const GRAMMAR_AND_USAGE_RULES: PatternRule[] = [
     languages: ['es-ES'],
   },
   {
+    id: 'es-mas-mejor',
+    regex: /\bm[aá]s\s+mejor\b/gi,
+    category: 'grammar',
+    severity: 'moderate',
+    explanation: 'Use "mejor" on its own instead of "más mejor".',
+    replaceWith: 'mejor',
+    languages: ['es-ES'],
+  },
+  {
     id: 'fr-a-le',
     regex: /\bà\s+le\b/gi,
     category: 'grammar',
     severity: 'moderate',
     explanation: 'In French, "à + le" always contracts to "au".',
     replaceWith: 'au',
+    languages: ['fr-FR'],
+  },
+  {
+    id: 'fr-plus-mieux',
+    regex: /\bplus\s+mieux\b/gi,
+    category: 'grammar',
+    severity: 'moderate',
+    explanation: 'Use "mieux" without "plus".',
+    replaceWith: 'mieux',
     languages: ['fr-FR'],
   },
   {
@@ -310,6 +426,13 @@ const ENGLISH_VOCAB_UPGRADES: VocabReplacementRule[] = [
     exampleSentence: 'We aligned on three core priorities before Tuesday.',
   },
   {
+    pattern: /\bnice\b/i,
+    originalWord: 'nice',
+    upgradedOptions: ['thoughtful', 'engaging', 'well-crafted'],
+    contextTip: 'Swap generic "nice" for a word that describes *what* stood out.',
+    exampleSentence: 'Her opening story was remarkably engaging.',
+  },
+  {
     pattern: /\bgood\b/i,
     originalWord: 'good',
     upgradedOptions: ['effective', 'valuable', 'constructive'],
@@ -335,6 +458,7 @@ const ENGLISH_VOCAB_UPGRADES: VocabReplacementRule[] = [
 const HEDGING_PHRASES = [
   /\b(kind\s+of|sort\s+of|maybe\s+perhaps|i\s+guess\s+maybe|probably\s+like)\b/gi,
   /\bi\s+just\s+wanted\s+to\s+say\b/gi,
+  /\b(something\s+like\s+that|things\s+like\s+that|and\s+stuff\s+like\s+that)\b/gi,
 ];
 
 function splitSentences(text: string): string[] {
@@ -362,6 +486,32 @@ function escapeRegex(literal: string): string {
   return literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+function findSentenceWithOffset(
+  sentences: string[],
+  fullText: string,
+  matchStartInFullText: number,
+  matchLength: number,
+): { sentence: string; localStart: number; localEnd: number } {
+  let cursor = 0;
+  for (const s of sentences) {
+    const pos = fullText.indexOf(s, cursor);
+    if (pos !== -1) {
+      const end = pos + s.length;
+      if (matchStartInFullText >= pos && matchStartInFullText < end) {
+        const localStart = matchStartInFullText - pos;
+        const localEnd = Math.min(s.length, localStart + matchLength);
+        return { sentence: s, localStart, localEnd };
+      }
+      cursor = end;
+    }
+  }
+  return {
+    sentence: fullText,
+    localStart: Math.max(0, matchStartInFullText),
+    localEnd: Math.min(fullText.length, matchStartInFullText + matchLength),
+  };
+}
+
 export function analyzeMessageErrors(
   message: ConversationMessage,
   language: LanguageCode,
@@ -383,20 +533,17 @@ export function analyzeMessageErrors(
       const flagged = match[0];
       const replacement =
         typeof rule.replaceWith === 'function' ? rule.replaceWith(flagged) : rule.replaceWith;
-      const startIndex = match.index;
-      const endIndex = startIndex + flagged.length;
-      const containingSentence =
-        sentences.find((s) => s.includes(flagged)) ?? text;
+      const loc = findSentenceWithOffset(sentences, text, match.index, flagged.length);
 
       errors.push({
-        id: `${message.id}-${rule.id}-${startIndex}`,
+        id: `${message.id}-${rule.id}-${match.index}`,
         messageId: message.id,
         category: rule.category,
         severity: rule.severity,
-        originalSentence: containingSentence,
+        originalSentence: loc.sentence,
         flaggedSegment: flagged,
-        startIndex,
-        endIndex,
+        startIndex: loc.localStart,
+        endIndex: loc.localEnd,
         explanation: rule.explanation,
         suggestedCorrection: replacement,
       });
@@ -412,16 +559,16 @@ export function analyzeMessageErrors(
     let match: RegExpExecArray | null;
     while ((match = regex.exec(text)) !== null) {
       const flagged = match[0];
-      const containingSentence = sentences.find((s) => s.includes(flagged)) ?? text;
+      const loc = findSentenceWithOffset(sentences, text, match.index, flagged.length);
       errors.push({
         id: `${message.id}-filler-${match.index}`,
         messageId: message.id,
         category: 'hesitation',
         severity: 'minor',
-        originalSentence: containingSentence,
+        originalSentence: loc.sentence,
         flaggedSegment: flagged,
-        startIndex: match.index,
-        endIndex: match.index + flagged.length,
+        startIndex: loc.localStart,
+        endIndex: loc.localEnd,
         explanation: `Filler expression "${flagged}" slows momentum. Replace it with a brief silent breath.`,
         suggestedCorrection: '(pause silently)',
       });
@@ -433,15 +580,16 @@ export function analyzeMessageErrors(
   let repeatMatch: RegExpExecArray | null;
   while ((repeatMatch = repeatRegex.exec(text)) !== null) {
     const flagged = repeatMatch[0];
+    const loc = findSentenceWithOffset(sentences, text, repeatMatch.index, flagged.length);
     errors.push({
       id: `${message.id}-repeat-${repeatMatch.index}`,
       messageId: message.id,
       category: 'hesitation',
       severity: 'moderate',
-      originalSentence: text,
+      originalSentence: loc.sentence,
       flaggedSegment: flagged,
-      startIndex: repeatMatch.index,
-      endIndex: repeatMatch.index + flagged.length,
+      startIndex: loc.localStart,
+      endIndex: loc.localEnd,
       explanation: `Repeated word "${repeatMatch[1]}" indicates a mid-sentence hesitation.`,
       suggestedCorrection: repeatMatch[1],
     });
@@ -450,15 +598,16 @@ export function analyzeMessageErrors(
   // Ellipsis hesitation pauses
   if (text.includes('...')) {
     const idx = text.indexOf('...');
+    const loc = findSentenceWithOffset(sentences, text, idx, 3);
     errors.push({
       id: `${message.id}-ellipsis-${idx}`,
       messageId: message.id,
       category: 'hesitation',
       severity: 'minor',
-      originalSentence: text,
+      originalSentence: loc.sentence,
       flaggedSegment: '...',
-      startIndex: idx,
-      endIndex: idx + 3,
+      startIndex: loc.localStart,
+      endIndex: loc.localEnd,
       explanation: 'Trailing ellipsis signals mid-thought uncertainty. Complete the thought cleanly.',
       suggestedCorrection: '.',
     });
@@ -486,15 +635,16 @@ export function analyzeMessageErrors(
     let hMatch: RegExpExecArray | null;
     while ((hMatch = hedgeRegex.exec(text)) !== null) {
       const flagged = hMatch[0];
+      const loc = findSentenceWithOffset(sentences, text, hMatch.index, flagged.length);
       errors.push({
         id: `${message.id}-hedge-${hMatch.index}`,
         messageId: message.id,
         category: 'unclear',
         severity: 'moderate',
-        originalSentence: text,
+        originalSentence: loc.sentence,
         flaggedSegment: flagged,
-        startIndex: hMatch.index,
-        endIndex: hMatch.index + flagged.length,
+        startIndex: loc.localStart,
+        endIndex: loc.localEnd,
         explanation: `Hedging phrase "${flagged}" weakens conviction and blurs your message.`,
         suggestedCorrection: '(state directly)',
       });
@@ -503,16 +653,16 @@ export function analyzeMessageErrors(
 
   for (const sentence of sentences) {
     const wordsInSentence = countWords(sentence, language);
-    if (wordsInSentence >= 30 && !/[;:]/.test(sentence)) {
+    if (wordsInSentence >= 28 && !/[;:]/.test(sentence)) {
       errors.push({
         id: `${message.id}-runon-${sentence.slice(0, 12)}`,
         messageId: message.id,
         category: 'unclear',
         severity: 'moderate',
         originalSentence: sentence,
-        flaggedSegment: sentence.slice(0, Math.min(48, sentence.length)) + '…',
-        startIndex: text.indexOf(sentence),
-        endIndex: Math.min(text.length, text.indexOf(sentence) + 48),
+        flaggedSegment: sentence.slice(0, Math.min(48, sentence.length)),
+        startIndex: 0,
+        endIndex: Math.min(sentence.length, 48),
         explanation: `This sentence is ${wordsInSentence} words long. Splitting into two crisp sentences improves listener comprehension.`,
         suggestedCorrection: 'Break into two focused statements.',
       });
@@ -520,7 +670,15 @@ export function analyzeMessageErrors(
   }
 
   const totalWords = countWords(text, language);
-  if ((topic === 'interview' || topic === 'public_speaking') && totalWords > 0 && totalWords <= 3) {
+  const isGreeting = /^(hi|hello|hey|good morning|good afternoon|hola|bonjour|hallo|namaste|नमस्ते|নমস্কার|こんにちは|你好)[!.,\s]*$/i.test(
+    text.trim(),
+  );
+  if (
+    !isGreeting &&
+    (topic === 'interview' || topic === 'public_speaking') &&
+    totalWords > 0 &&
+    totalWords <= 3
+  ) {
     errors.push({
       id: `${message.id}-brief-fragment`,
       messageId: message.id,
@@ -544,9 +702,12 @@ function buildSentenceSuggestion(
   language: LanguageCode,
   topic: TopicCategory,
 ): SentenceSuggestion | null {
-  let corrected = original.trim();
-  if (!corrected) return null;
+  const trimmed = original.trim();
+  if (!trimmed) return null;
 
+  let corrected = trimmed;
+
+  // Apply longest flagged segments first so multi-word fixes ("i goes" -> "I go") win over single-word ("i" -> "I")
   const orderedErrors = [...msgErrors].sort(
     (a, b) => b.flaggedSegment.length - a.flaggedSegment.length,
   );
@@ -554,8 +715,11 @@ function buildSentenceSuggestion(
   for (const err of orderedErrors) {
     if (err.category === 'hesitation') {
       if (err.suggestedCorrection === '(pause silently)') {
-        const rx = new RegExp(`\\b${escapeRegex(err.flaggedSegment)}\\b[,\\s]*`, 'gi');
-        corrected = corrected.replace(rx, '');
+        const isLatin = /^[a-zA-Z\s']+$/.test(err.flaggedSegment);
+        const rx = isLatin
+          ? new RegExp(`\\b${escapeRegex(err.flaggedSegment)}\\b[,\\s]*`, 'gi')
+          : new RegExp(`${escapeRegex(err.flaggedSegment)}[、,\\s]*`, 'g');
+        corrected = corrected.replace(rx, ' ');
       } else if (err.flaggedSegment === '...') {
         corrected = corrected.replace(/\.\.\./g, '.');
       } else {
@@ -576,6 +740,7 @@ function buildSentenceSuggestion(
   corrected = corrected
     .replace(/\s{2,}/g, ' ')
     .replace(/\s+([,.!?])/g, '$1')
+    .replace(/^,\s*/, '')
     .trim();
 
   if (language !== 'ja-JP' && language !== 'zh-CN' && corrected.length > 1) {
@@ -591,20 +756,27 @@ function buildSentenceSuggestion(
       .replace(/\bvery good\b/gi, 'compelling')
       .replace(/\bvery bad\b/gi, 'counterproductive')
       .replace(/\bbig problem\b/gi, 'critical bottleneck')
+      .replace(/\bnice\b/gi, 'thoughtful')
       .replace(/\bhelp\b/gi, 'enable')
       .replace(/\bthings\b/gi, 'priorities')
       .replace(/\bstuff\b/gi, 'details');
 
-    if (topic === 'interview' && elevated.split(/\s+/).length < 9) {
-      elevated = `${elevated.replace(/\.$/, '')}, which directly improved our team's execution speed.`;
-    } else if (topic === 'public_speaking' && !/^(imagine|consider|first|the key)/i.test(elevated)) {
-      elevated = `Here is the key takeaway: ${elevated.charAt(0).toLowerCase()}${elevated.slice(1)}`;
+    const wordLen = elevated.split(/\s+/).length;
+    const isSimpleGreeting = /^(hi|hello|hey|good morning|good afternoon)/i.test(elevated);
+
+    if (!isSimpleGreeting && topic === 'interview' && wordLen < 9) {
+      elevated = `${elevated.replace(/\.$/, '')}, which directly accelerated our team's results.`;
+    } else if (!isSimpleGreeting && topic === 'public_speaking' && wordLen >= 5 && !/^(imagine|consider|first|the key|here)/i.test(elevated)) {
+      const firstWord = elevated.split(/\s+/)[0];
+      const keepCap = firstWord === 'I' || firstWord === "I'm" || firstWord === "I've";
+      const body = keepCap ? elevated : `${elevated.charAt(0).toLowerCase()}${elevated.slice(1)}`;
+      elevated = `The key takeaway is this: ${body}`;
     }
   }
 
   const changed =
-    corrected.toLowerCase() !== original.trim().toLowerCase() ||
-    elevated.toLowerCase() !== original.trim().toLowerCase();
+    corrected.toLowerCase() !== trimmed.toLowerCase() ||
+    elevated.toLowerCase() !== trimmed.toLowerCase();
 
   if (!changed) return null;
 
@@ -620,7 +792,7 @@ function buildSentenceSuggestion(
 
   return {
     id: `sug-${Math.random().toString(36).slice(2, 8)}`,
-    original: original.trim(),
+    original: trimmed,
     corrected,
     elevated,
     rationale,
@@ -634,8 +806,8 @@ function clampScore(value: number): number {
 function getCefrAndReadiness(score: number): { cefrBand: string; readinessLabel: string } {
   if (score >= 90) return { cefrBand: 'C2 Mastery', readinessLabel: 'Executive Ready' };
   if (score >= 82) return { cefrBand: 'C1 Proficient', readinessLabel: 'Confident Communicator' };
-  if (score >= 72) return { cefrBand: 'B2 Upper-Intermediate', readinessLabel: 'Strong & Clear' };
-  if (score >= 60) return { cefrBand: 'B1 Intermediate', readinessLabel: 'Developing Fluency' };
+  if (score >= 70) return { cefrBand: 'B2 Upper-Intermediate', readinessLabel: 'Strong & Clear' };
+  if (score >= 58) return { cefrBand: 'B1 Intermediate', readinessLabel: 'Developing Fluency' };
   return { cefrBand: 'A2 Foundational', readinessLabel: 'Building Momentum' };
 }
 
@@ -727,30 +899,38 @@ export function assessConversation(params: {
       : Math.round(Math.min(148, 102 + avgWordsPerTurn * 1.4));
 
   const levelBaselineAdjustment =
-    level === 'beginner' ? 4 : level === 'intermediate' ? 0 : -3;
+    level === 'beginner' ? 3 : level === 'intermediate' ? 0 : -2;
 
-  // Score Dimensions
-  const fillerRatio = totalWords > 0 ? hesitationErrors.length / Math.max(1, totalWords / 12) : 0;
-  const turnDepthBonus = Math.min(10, avgWordsPerTurn * 0.55);
-  const wpmScorePenalty =
+  // Calibrated scoring factoring in BOTH error density per 15 words AND response depth maturity
+  const wordsUnit = Math.max(1, totalWords / 15);
+  const depthMaturity = Math.min(1, totalWords / 26); // short <26 word sessions get capped bonus
+  const multiTurnBonus = Math.min(8, (userMessages.length - 1) * 2.8);
+
+  const fillerDensity = hesitationErrors.length / wordsUnit;
+  const grammarDensity = grammarErrors.length / wordsUnit;
+  const usageDensity = usageErrors.length / wordsUnit;
+  const unclearDensity = unclearErrors.length / wordsUnit;
+
+  const wpmPenalty =
     wpmSamples.length > 0 && (averageWpm < 85 || averageWpm > 180) ? 7 : 0;
 
   const fluency = clampScore(
-    80 + turnDepthBonus - fillerRatio * 9 - wpmScorePenalty + levelBaselineAdjustment,
+    72 + depthMaturity * 14 + multiTurnBonus - fillerDensity * 10 - wpmPenalty + levelBaselineAdjustment,
   );
 
-  const hedgePenalty = unclearErrors.filter((e) => e.id.includes('-hedge-')).length * 6;
-  const briefPenalty = unclearErrors.filter((e) => e.id.includes('-brief-')).length * 8;
+  const hedgePenalty = unclearErrors.filter((e) => e.id.includes('-hedge-')).length * 7;
+  const briefPenalty = unclearErrors.filter((e) => e.id.includes('-brief-')).length * 10;
   const confidence = clampScore(
-    83 + Math.min(8, userMessages.length * 2.2) - hedgePenalty - briefPenalty - hesitationErrors.length * 3.5 + levelBaselineAdjustment,
+    74 + depthMaturity * 12 + multiTurnBonus - hedgePenalty - briefPenalty - hesitationErrors.length * 5 + levelBaselineAdjustment,
   );
 
-  const grammarDensityPenalty = (grammarErrors.length / Math.max(1, userMessages.length)) * 11;
-  const grammar = clampScore(93 - grammarDensityPenalty + levelBaselineAdjustment * 0.5);
+  const grammar = clampScore(
+    94 - grammarDensity * 14 - (grammarErrors.length > 0 ? 4 : 0) + levelBaselineAdjustment * 0.5,
+  );
 
-  const ttrAdjusted = Math.min(1, lexicalDiversity + (totalWords > 50 ? 0.12 : 0));
+  // Prevent short 10-word answers from scoring 90+ vocabulary just from high TTR
   const vocabulary = clampScore(
-    68 + ttrAdjusted * 28 - usageErrors.length * 5.5 + levelBaselineAdjustment * 0.5,
+    62 + lexicalDiversity * 18 * depthMaturity + Math.min(12, uniqueWords * 0.35) - usageDensity * 9 + levelBaselineAdjustment * 0.5,
   );
 
   let pronunciationSource: AssessmentReport['pronunciationSource'] = 'articulation_estimate';
@@ -758,13 +938,13 @@ export function assessConversation(params: {
   if (voiceConfSamples.length > 0) {
     pronunciationSource = voiceConfSamples.length === userMessages.length ? 'voice_capture' : 'hybrid';
     const avgVoiceConf = voiceConfSamples.reduce((a, b) => a + b, 0) / voiceConfSamples.length;
-    pronunciation = clampScore(avgVoiceConf * 100 - hesitationErrors.length * 2.2);
+    pronunciation = clampScore(avgVoiceConf * 98 - hesitationErrors.length * 2.5);
   } else {
-    pronunciation = clampScore(78 + Math.min(10, avgWordsPerTurn * 0.45) - hesitationErrors.length * 3);
+    pronunciation = clampScore(70 + depthMaturity * 12 - hesitationErrors.length * 4 - grammarDensity * 2);
   }
 
   const clarity = clampScore(
-    90 - unclearErrors.length * 8.5 - usageErrors.length * 3.5 + Math.min(6, userMessages.length * 1.5),
+    86 + depthMaturity * 6 - unclearDensity * 11 - usageDensity * 6 - grammarDensity * 4,
   );
 
   const dimensions: DimensionScores = {
@@ -776,12 +956,24 @@ export function assessConversation(params: {
     clarity,
   };
 
+  const dimensionReasons: Record<keyof DimensionScores, string> = {
+    fluency: `${userMessages.length} turn${userMessages.length === 1 ? '' : 's'} (${avgWordsPerTurn.toFixed(0)} words/turn) with ${hesitationErrors.length} filler/pause cue${hesitationErrors.length === 1 ? '' : 's'}.`,
+    confidence: `${unclearErrors.filter((e) => e.id.includes('-hedge-')).length} hedging phrase${unclearErrors.filter((e) => e.id.includes('-hedge-')).length === 1 ? '' : 's'} and ${hesitationErrors.length} hesitation marker${hesitationErrors.length === 1 ? '' : 's'} detected.`,
+    grammar: `${grammarErrors.length} grammar issue${grammarErrors.length === 1 ? '' : 's'} across ${totalWords} word${totalWords === 1 ? '' : 's'}.`,
+    vocabulary: `${uniqueWords} unique word${uniqueWords === 1 ? '' : 's'} (${Math.round(lexicalDiversity * 100)}% lexical diversity), ${usageErrors.length} word-choice issue${usageErrors.length === 1 ? '' : 's'}.`,
+    pronunciation:
+      pronunciationSource === 'articulation_estimate'
+        ? 'Text mode active — estimated from pacing & phrasing flow. Enable Voice Mic for live capture.'
+        : `Measured from Web Speech recognition confidence across ${voiceConfSamples.length} voice turn${voiceConfSamples.length === 1 ? '' : 's'}.`,
+    clarity: `${unclearErrors.length} clarity/run-on issue${unclearErrors.length === 1 ? '' : 's'} and ${usageErrors.length} collocation tweak${usageErrors.length === 1 ? '' : 's'}.`,
+  };
+
   const overallScore = clampScore(
     fluency * 0.18 +
       confidence * 0.17 +
-      grammar * 0.18 +
+      grammar * 0.19 +
       vocabulary * 0.16 +
-      pronunciation * 0.14 +
+      pronunciation * 0.13 +
       clarity * 0.17,
   );
 
@@ -817,7 +1009,6 @@ export function assessConversation(params: {
     });
   }
 
-  // Strengths & Weaknesses
   const dimEntries = Object.entries(dimensions) as Array<[keyof DimensionScores, number]>;
   const sortedDesc = [...dimEntries].sort((a, b) => b[1] - a[1]);
   const sortedAsc = [...dimEntries].sort((a, b) => a[1] - b[1]);
@@ -846,22 +1037,24 @@ export function assessConversation(params: {
   const strengths = sortedDesc.slice(0, 2).map(([key]) => dimLabels[key]);
   const weaknesses = sortedAsc.slice(0, 2).map(([key]) => weakLabels[key]);
 
-  // Ensure at least 1 helpful sentence rewrite even on clean input
   if (sentenceSuggestions.length === 0 && userMessages[0]) {
     const firstText = userMessages[0].text.trim();
+    const isGreeting = /^(hi|hello|hey|good morning|good afternoon)/i.test(firstText);
     sentenceSuggestions.push({
       id: 'sug-polish-1',
       original: firstText,
       corrected: firstText,
       elevated:
-        language === 'en-US'
-          ? `To put it succinctly: ${firstText.charAt(0).toLowerCase()}${firstText.slice(1)}`
+        language === 'en-US' && !isGreeting
+          ? `Specifically, ${firstText.charAt(0) === 'I' ? firstText : firstText.charAt(0).toLowerCase() + firstText.slice(1)}`
           : firstText,
-      rationale: 'Your core sentence was grammatically sound; adding a crisp framing opener adds executive polish.',
+      rationale:
+        isGreeting
+          ? 'Clean greeting! Next time, follow your opener with one concrete sentence about your goal or scenario.'
+          : 'Your sentence was grammatically clean; adding a concise signposting opener sharpens executive presence.',
     });
   }
 
-  // Practical Drills targeting lowest dimensions
   const drillLibrary: Record<keyof DimensionScores, Omit<ActionDrill, 'id'>> = {
     fluency: {
       title: '60-Second Silent Pause Drill',
@@ -930,6 +1123,7 @@ export function assessConversation(params: {
     summary,
     pronunciationSource,
     dimensions,
+    dimensionReasons,
     errors: allErrors,
     sentenceSuggestions,
     vocabularyUpgrades: vocabularyUpgrades.slice(0, 4),

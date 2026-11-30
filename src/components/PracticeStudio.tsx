@@ -45,6 +45,7 @@ interface PracticeStudioProps {
   onChangeTopic: (topic: TopicCategory) => void;
   onChangeScenarioId: (scenarioId: string) => void;
   onChangeCharacterId: (characterId: string) => void;
+  onRecordLiveTurn: (wordCount: number, durationSeconds: number) => void;
   onCompleteSession: (session: SessionRecord) => void;
 }
 
@@ -60,6 +61,7 @@ export const PracticeStudio: React.FC<PracticeStudioProps> = ({
   onChangeTopic,
   onChangeScenarioId,
   onChangeCharacterId,
+  onRecordLiveTurn,
   onCompleteSession,
 }) => {
   const character = CHARACTER_MAP[selectedCharacterId] ?? AI_CHARACTERS[0];
@@ -308,6 +310,7 @@ export const PracticeStudio: React.FC<PracticeStudioProps> = ({
     draftStartRef.current = null;
     voiceStartTimeRef.current = null;
     voiceConfidenceRef.current = [];
+    onRecordLiveTurn(wordCount, durationMs ? Math.max(10, Math.round(durationMs / 1000)) : 25);
 
     setIsThinking(true);
     setExpression('thinking');
@@ -576,7 +579,11 @@ export const PracticeStudio: React.FC<PracticeStudioProps> = ({
         <div className="space-y-4 lg:col-span-5">
           <AnimatedCoach
             character={character}
-            expression={expression}
+            expression={
+              !isThinking && !isSpeaking && draftText.trim().length > 0
+                ? 'listening'
+                : expression
+            }
             isSpeaking={isSpeaking}
             isListening={isListening}
             isThinking={isThinking}
@@ -773,9 +780,19 @@ export const PracticeStudio: React.FC<PracticeStudioProps> = ({
           <div className="border-t border-[#E8E4DC] bg-[#FAF8F5]/75 p-4 sm:p-5">
             {/* Suggested Starters */}
             <div className="mb-3">
-              <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-[#616775]">
-                <Lightbulb className="h-3.5 w-3.5 text-[#D97706]" />
-                <span>Need an idea? Click a starter in {languageConfig.name}:</span>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[#616775]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Lightbulb className="h-3.5 w-3.5 text-[#D97706]" />
+                  <span>Need an idea? Click a starter in {languageConfig.name}:</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleSendMessage('Can you give me an example?', 'text')}
+                  disabled={isThinking}
+                  className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F766E] border border-[#0D9488]/25 hover:bg-[#0D9488]/10 disabled:opacity-45"
+                >
+                  Ask Coach for Example
+                </button>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {languageConfig.starterHints[selectedTopic].map((hint, idx) => (

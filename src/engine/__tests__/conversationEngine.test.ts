@@ -24,6 +24,45 @@ describe('generateBuiltInReply', () => {
     }
   });
 
+  it('responds naturally to greetings without treating "hello" as a topic keyword', () => {
+    const result = generateBuiltInReply({
+      characterId: 'elena',
+      language: 'en-US',
+      level: 'intermediate',
+      topic: 'interview',
+      scenarioId: 'interview-behavioral-star',
+      history: [],
+      userText: 'Hello! How are you? I am excited to practice today.',
+    });
+
+    expect(result.replyText.toLowerCase()).not.toContain('highlighting "hello"');
+    expect(result.replyText.toLowerCase()).toContain('doing great');
+  });
+
+  it('answers user questions in character and gives examples on help requests', () => {
+    const questionResult = generateBuiltInReply({
+      characterId: 'sofia',
+      language: 'en-US',
+      level: 'intermediate',
+      topic: 'daily',
+      scenarioId: 'daily-cafe-catchup',
+      history: [],
+      userText: 'What drink would you recommend today?',
+    });
+    expect(questionResult.replyText.toLowerCase()).toContain('recommend');
+
+    const helpResult = generateBuiltInReply({
+      characterId: 'elena',
+      language: 'en-US',
+      level: 'intermediate',
+      topic: 'interview',
+      scenarioId: 'interview-behavioral-star',
+      history: [],
+      userText: 'Can you give me an example?',
+    });
+    expect(helpResult.replyText.toLowerCase()).toContain('for example');
+  });
+
   it('surfaces inline coaching cue when filler or grammar error is detected', () => {
     const result = generateBuiltInReply({
       characterId: 'elena',

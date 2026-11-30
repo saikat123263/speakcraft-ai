@@ -3,14 +3,17 @@ import { SCENARIOS } from './data/scenarios';
 import {
   clearDemoSessions,
   computeProgressSummary,
+  loadDailyActivityMap,
   loadSessions,
   loadSettings,
+  recordLivePracticeTurn,
   resetToDemoSessions,
   saveSession,
   saveSettings,
 } from './engine/storage';
 import {
   AppSettings,
+  DailyActivityEntry,
   LanguageCode,
   ProficiencyLevel,
   SessionRecord,
@@ -26,6 +29,9 @@ import { SettingsModal } from './components/SettingsModal';
 export function App() {
   const [activeView, setActiveView] = useState<AppView>('studio');
   const [sessions, setSessions] = useState<SessionRecord[]>(() => loadSessions());
+  const [dailyActivityMap, setDailyActivityMap] = useState<Record<string, DailyActivityEntry>>(
+    () => loadDailyActivityMap(),
+  );
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -36,11 +42,20 @@ export function App() {
   const [selectedCharacterId, setSelectedCharacterId] = useState<string>('elena');
   const [activeReportSessionId, setActiveReportSessionId] = useState<string | null>(null);
 
-  const summary = useMemo(() => computeProgressSummary(sessions), [sessions]);
+  const summary = useMemo(
+    () => computeProgressSummary(sessions, dailyActivityMap),
+    [sessions, dailyActivityMap],
+  );
+
+  const handleRecordLiveTurn = (wordCount: number, durationSeconds: number) => {
+    const nextMap = recordLivePracticeTurn(wordCount, durationSeconds);
+    setDailyActivityMap({ ...nextMap });
+  };
 
   const handleCompleteSession = (record: SessionRecord) => {
     const updated = saveSession(record);
     setSessions(updated);
+    setDailyActivityMap({ ...loadDailyActivityMap() });
     setActiveReportSessionId(record.id);
     setActiveView('assessment');
   };
@@ -62,6 +77,8 @@ export function App() {
         onNavigate={setActiveView}
         onOpenSettings={() => setSettingsOpen(true)}
         streakDays={summary.streakDays}
+        todayMinutes={summary.todayActivity.minutes}
+        dailyGoalMinutes={settings.dailyGoalMinutes}
         hasGeminiKey={Boolean(settings.geminiApiKey.trim() && settings.useGeminiWhenAvailable)}
         latestScore={summary.latestScore}
       />
@@ -80,6 +97,7 @@ export function App() {
             onChangeTopic={setSelectedTopic}
             onChangeScenarioId={setSelectedScenarioId}
             onChangeCharacterId={setSelectedCharacterId}
+            onRecordLiveTurn={handleRecordLiveTurn}
             onCompleteSession={handleCompleteSession}
           />
         )}
@@ -97,6 +115,8 @@ export function App() {
         {activeView === 'progress' && (
           <ProgressTracker
             sessions={sessions}
+            dailyActivityMap={dailyActivityMap}
+            dailyGoalMinutes={settings.dailyGoalMinutes}
             onOpenReport={(id) => {
               setActiveReportSessionId(id);
               setActiveView('assessment');

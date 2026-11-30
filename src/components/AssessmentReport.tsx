@@ -43,7 +43,29 @@ const ERROR_CATEGORY_LABELS: Record<ErrorCategory, { label: string; badge: strin
   unclear: { label: 'Unclear / Hedging', badge: 'bg-orange-50 text-orange-800 border-orange-200' },
 };
 
-function renderHighlightedSentence(sentence: string, flagged: string): React.ReactNode {
+function renderHighlightedSentence(
+  sentence: string,
+  flagged: string,
+  startIndex?: number,
+  endIndex?: number,
+): React.ReactNode {
+  if (
+    typeof startIndex === 'number' &&
+    typeof endIndex === 'number' &&
+    startIndex >= 0 &&
+    endIndex > startIndex &&
+    endIndex <= sentence.length
+  ) {
+    return (
+      <>
+        <span>{sentence.slice(0, startIndex)}</span>
+        <mark className="rounded bg-[#E85D3F]/20 px-1 py-0.5 font-semibold text-[#9A2E19]">
+          {sentence.slice(startIndex, endIndex)}
+        </mark>
+        <span>{sentence.slice(endIndex)}</span>
+      </>
+    );
+  }
   if (!flagged || !sentence.includes(flagged)) {
     return <span>{sentence}</span>;
   }
@@ -296,6 +318,7 @@ export const AssessmentReport: React.FC<AssessmentReportProps> = ({
           <div className="space-y-3.5 self-center">
             {DIMENSION_META.map((dim) => {
               const score = assessment.dimensions[dim.key];
+              const reason = assessment.dimensionReasons?.[dim.key];
               return (
                 <div key={dim.key}>
                   <div className="mb-1 flex items-center justify-between text-xs font-semibold">
@@ -308,6 +331,9 @@ export const AssessmentReport: React.FC<AssessmentReportProps> = ({
                       style={{ width: `${score}%`, backgroundColor: dim.color }}
                     />
                   </div>
+                  {reason && (
+                    <p className="mt-1 text-[11px] text-[#616775]">{reason}</p>
+                  )}
                 </div>
               );
             })}
@@ -381,7 +407,12 @@ export const AssessmentReport: React.FC<AssessmentReportProps> = ({
                     </span>
                   </div>
                   <p className="mt-2.5 text-sm leading-relaxed text-[#14171F]">
-                    {renderHighlightedSentence(err.originalSentence, err.flaggedSegment)}
+                    {renderHighlightedSentence(
+                      err.originalSentence,
+                      err.flaggedSegment,
+                      err.startIndex,
+                      err.endIndex,
+                    )}
                   </p>
                   <p className="mt-2 text-xs text-[#525866]">{err.explanation}</p>
                   <div className="mt-2.5 flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs">

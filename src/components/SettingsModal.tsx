@@ -129,6 +129,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             <div>
               <div className="mb-1 flex justify-between text-xs font-medium text-[#525866]">
+                <span>Daily Practice Goal</span>
+                <span className="font-mono-code font-semibold text-[#14171F]">
+                  {draft.dailyGoalMinutes} min/day
+                </span>
+              </div>
+              <input
+                type="range"
+                min="5"
+                max="30"
+                step="5"
+                value={draft.dailyGoalMinutes}
+                onChange={(e) =>
+                  setDraft({ ...draft, dailyGoalMinutes: parseInt(e.target.value, 10) })
+                }
+                className="w-full accent-[#E85D3F]"
+              />
+            </div>
+
+            <div>
+              <div className="mb-1 flex justify-between text-xs font-medium text-[#525866]">
                 <span>Speaking Pace Multiplier</span>
                 <span className="font-mono-code font-semibold text-[#14171F]">
                   {draft.speechRateMultiplier.toFixed(2)}x

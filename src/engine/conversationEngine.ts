@@ -19,31 +19,65 @@ export interface CoachReplyResult {
   interactionId?: string;
 }
 
+type UserIntent =
+  | 'greeting'
+  | 'help_request'
+  | 'question'
+  | 'short_reply'
+  | 'substantive_turn';
+
+const SCENARIO_STAGE_LINES: Record<string, string[]> = {
+  'daily-cafe-catchup': [
+    'That sounds lovely! To keep the café chat flowing naturally, tell me one small highlight from your day and ask what I have been up to.',
+    'Nice natural rhythm. Imagine the barista asks how you want your drink customized—practice making a polite, specific request.',
+    'Great warmth! Let us wrap up this catch-up cleanly as if you are heading out to your next errand.',
+  ],
+  'daily-travel-resolve': [
+    'Understood—staying calm helps a lot in travel hiccups. Now state clearly what alternative option works best for you (next train, refund, or seat change).',
+    'Very clear! Suppose the agent offers an option two hours later than you hoped—how do you politely ask if anything earlier is available?',
+    'Well handled. Confirm the final plan and thank them concisely so the interaction ends smoothly.',
+  ],
+  'interview-behavioral-star': [
+    'Good context so far. Now zoom in on the *Action* part of STAR: what specific decision or trade-off did you personally own?',
+    'That makes your contribution much clearer. How did you measure the *Result*—can you share one concrete outcome, metric, or reaction from stakeholders?',
+    'Great—let me ask one sharp follow-up: if that exact situation happened again next quarter, what one thing would you refine?',
+  ],
+  'interview-role-pitch': [
+    'Strong opening! Now connect your past experience to *why this specific role* excites you in one focused sentence.',
+    'Crisp positioning. If I ask what sets your working style apart from other candidates, how would you sum it up in two confident sentences?',
+    'Solid close. Finish with one thoughtful question you would ask the hiring manager.',
+  ],
+  'public-keynote-hook': [
+    'Great hook energy! Now bridge from that opening into your core thesis—state the single idea you want the audience to remember in one sentence.',
+    'Clear thesis! Paint one quick real-world example or number so the room feels why this matters right now.',
+    'Powerful momentum. Give me your closing call to action—make the final five words land cleanly.',
+  ],
+  'public-tough-qa': [
+    'Composure under pressure is key here. Acknowledge the audience member’s concern directly, then state your strongest piece of evidence.',
+    'Well bridged! Suppose they follow up asking about cost or timeline risks—answer in two direct sentences without hedging.',
+    'Great poise. Wrap up your Q&A answer by tying back to the main goal of your talk.',
+  ],
+  'social-networking-mixer': [
+    'Friendly and approachable! Now keep the rapport effortless: ask an open-ended question about what brought the other person here today.',
+    'Great conversational balance. Share one quick story about what you are working on without turning it into a formal pitch.',
+    'Natural flow! Practice wrapping up warmly and suggesting staying in touch.',
+  ],
+  'social-tactful-disagree': [
+    'Thoughtful nuance. Validate one strong part of the other person’s point first, then introduce your alternative angle calmly.',
+    'Very diplomatic! How would you propose a small low-risk test or compromise so everyone moves forward together?',
+    'Cleanly resolved. Summarize the shared agreement in one concise sentence.',
+  ],
+};
+
 const FOLLOW_UP_BANK: Record<
   LanguageCode,
   Record<TopicCategory, string[]>
 > = {
   'en-US': {
-    daily: [
-      'That sounds genuinely refreshing. What part of that experience stood out the most to you, and how would you describe it to a friend?',
-      'I love how natural that sounded! If you had to ask a follow-up question in that situation, what would you ask next?',
-      'Nice pacing! Try expanding on one small sensory or practical detail so your story feels even more vivid.',
-    ],
-    interview: [
-      'Strong start. Let us dig deeper: what was the single toughest obstacle in that scenario, and what specific decision did *you* personally make?',
-      'Good framing. How did you measure the outcome afterward—could you quantify the impact or share what your manager noticed?',
-      'Let me play a slightly skeptical interviewer: looking back, what would you handle differently if that exact situation happened next quarter?',
-    ],
-    public_speaking: [
-      'Great energy! Now imagine half the room is checking their phones—deliver one concrete statistic or vivid 1-sentence story to lock their attention back in.',
-      'Clear core message. Suppose an audience member asks, "Why does this matter right now?"—how do you answer in two crisp sentences?',
-      'Strong conviction. Let us practice the close: wrap up your point with a memorable call to action.',
-    ],
-    social: [
-      'That is a very approachable way to put it. How would you smoothly keep the dialogue flowing by turning the spotlight back onto the other person?',
-      'Thoughtful point! Now imagine the other person politely disagrees with you—how would you validate their view while standing by yours?',
-      'Nice warmth. Wrap up this thread naturally as if you are about to exchange contact info or move on gracefully.',
-    ],
+    daily: SCENARIO_STAGE_LINES['daily-cafe-catchup'],
+    interview: SCENARIO_STAGE_LINES['interview-behavioral-star'],
+    public_speaking: SCENARIO_STAGE_LINES['public-keynote-hook'],
+    social: SCENARIO_STAGE_LINES['social-networking-mixer'],
   },
   'es-ES': {
     daily: [
@@ -173,21 +207,186 @@ const FOLLOW_UP_BANK: Record<
   },
 };
 
+const NON_TOPIC_WORDS = new Set([
+  'hello', 'there', 'today', 'thanks', 'thank', 'please', 'great', 'excited', 'practice',
+  'practicing', 'really', 'actually', 'basically', 'maybe', 'think', 'thought', 'going',
+  'would', 'could', 'should', 'about', 'because', 'which', 'where', 'there', 'their',
+  'something', 'someone', 'everyone', 'things', 'stuff', 'doing', 'being', 'happy', 'ready',
+]);
+
 function extractMeaningfulKeyword(text: string, language: LanguageCode): string | null {
-  if (language === 'ja-JP' || language === 'zh-CN' || language === 'hi-IN' || language === 'bn-IN') {
+  if (language !== 'en-US') {
     return null;
   }
-  const stopWords = new Set([
-    'that', 'this', 'with', 'from', 'have', 'there', 'their', 'about', 'would', 'could',
-    'should', 'really', 'actually', 'basically', 'maybe', 'think', 'because', 'which',
-    'when', 'what', 'where', 'para', 'como', 'pero', 'avec', 'pour', 'dans', 'auch', 'oder',
-  ]);
   const words = text
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s]/gu, '')
     .split(/\s+/)
-    .filter((w) => w.length >= 5 && !stopWords.has(w));
+    .filter((w) => w.length >= 5 && !NON_TOPIC_WORDS.has(w));
   return words[0] ?? null;
+}
+
+function detectUserIntent(text: string): UserIntent {
+  const clean = text.trim();
+  const lower = clean.toLowerCase();
+  const wordCount = clean.split(/\s+/).filter(Boolean).length;
+
+  const isGreetingPattern =
+    /^(hi|hello|hey|good morning|good afternoon|good evening|hola|buenos|bonjour|salut|hallo|guten|namaste|नमस्ते|নমস্কার|こんにちは|你好)\b/i.test(
+      lower,
+    );
+
+  if (
+    isGreetingPattern &&
+    (wordCount <= 10 || /how are you|excited to practice|nice to meet|glad to be/i.test(lower))
+  ) {
+    return 'greeting';
+  }
+
+  if (
+    /\b(help me|give me an example|i don't know|i do not know|don't know what to say|stuck|hint|not sure what|what should i say|can you repeat)\b/i.test(
+      lower,
+    )
+  ) {
+    return 'help_request';
+  }
+
+  if (
+    clean.endsWith('?') ||
+    /^(what|how|why|when|where|who|which|can you|could you|do you|would you|is there)\b/i.test(
+      lower,
+    )
+  ) {
+    return 'question';
+  }
+
+  if (wordCount <= 4) {
+    return 'short_reply';
+  }
+
+  return 'substantive_turn';
+}
+
+function buildIntentReply(params: {
+  intent: UserIntent;
+  userText: string;
+  characterId: string;
+  language: LanguageCode;
+  level: ProficiencyLevel;
+  topic: TopicCategory;
+  scenarioId: string;
+  customPrompt?: string;
+  turnIndex: number;
+}): string | null {
+  const { intent, userText, characterId, language, topic, scenarioId, customPrompt, turnIndex } = params;
+  const char = CHARACTER_MAP[characterId];
+  const scenario = SCENARIO_MAP[scenarioId];
+  const lower = userText.toLowerCase();
+  const langStarter = LANGUAGE_MAP[language].starterHints[topic][0];
+
+  if (language !== 'en-US') {
+    if (intent === 'greeting') {
+      const greetingReplies: Partial<Record<LanguageCode, string>> = {
+        'es-ES': `¡Hola! Me alegra mucho practicar contigo hoy. Empecemos con la escena (${scenario?.title ?? topic}): ¿cómo iniciarías tu respuesta?`,
+        'fr-FR': `Bonjour ! Ravi(e) de pratiquer avec vous aujourd'hui. Lançons-nous dans la mise en situation : que diriez-vous en premier ?`,
+        'de-DE': `Hallo! Schön, dass wir heute zusammen üben. Starten wir direkt in die Situation—wie beginnen Sie?`,
+        'ja-JP': `こんにちは！今日も楽しく練習しましょう。さっそく今回のテーマで最初のひとことを話してみてください。`,
+        'hi-IN': `नमस्ते! आज साथ में अभ्यास करके बहुत खुशी हुई। चलिए सीधे विषय से शुरुआत करते हैं—आप अपना पहला वाक्य कैसे कहेंगे?`,
+        'bn-IN': `নমস্কার! আজ একসাথে অনুশীলন করতে পেরে খুব ভালো লাগছে। চলুন সরাসরি আমাদের বিষয়ে ঢুকি—আপনি কীভাবে শুরু করবেন?`,
+        'zh-CN': `你好！很高兴今天陪你一起练习。我们直接进入场景吧——你会怎样说出第一句话？`,
+      };
+      return greetingReplies[language] ?? null;
+    }
+    if (intent === 'help_request' && langStarter) {
+      return `${langStarter}`;
+    }
+    return null;
+  }
+
+  const firstName = char?.name.split(' ')[0] ?? 'Coach';
+
+  if (intent === 'greeting') {
+    const howAreYouAck = /how are you|how's your|hows your/i.test(lower)
+      ? `I am doing great, thanks for asking! `
+      : `Welcome—it is great to have you here! `;
+
+    if (customPrompt?.trim()) {
+      return `${howAreYouAck}Whenever you are ready, jump right into your custom scenario ("${customPrompt.trim()}") with your opening sentence.`;
+    }
+
+    const introByScenario: Record<string, string> = {
+      'daily-cafe-catchup': `Imagine we just sat down with warm drinks—how has your week been treating you?`,
+      'daily-travel-resolve': `Let us role-play the ticket counter: tell me what happened with your train or flight so we can resolve it together.`,
+      'interview-behavioral-star': `Let us jump into the interview chair—walk me through a challenging project you led and what outcome you achieved.`,
+      'interview-role-pitch': `Give me your 30-second "Tell me about yourself" pitch whenever you are ready.`,
+      'public-keynote-hook': `Picture the audience leaning in—deliver your opening hook in two strong sentences.`,
+      'public-tough-qa': `I will act as an audience member in Q&A: give me the one-sentence claim from your talk you are ready to defend.`,
+      'social-networking-mixer': `Imagine we just met near the coffee table at a conference—break the ice naturally!`,
+      'social-tactful-disagree': `Suppose a teammate suggests rushing a launch without testing—how would you raise your concern tactfully?`,
+    };
+
+    return `${howAreYouAck}${introByScenario[scenarioId] ?? 'Go ahead with your first thought whenever you feel ready.'}`;
+  }
+
+  if (intent === 'help_request') {
+    const hintLine = langStarter ? `For example, you could try: "${langStarter}"` : '';
+    return `No problem at all—take a breath and start simple. ${hintLine} Want to try saying your own version of that?`;
+  }
+
+  if (intent === 'question') {
+    if (/what.*(name|your role|do you do)/i.test(lower)) {
+      return `I am ${char?.name ?? firstName}, your ${char?.role ?? 'communication coach'}. Today we are practicing ${scenario?.title ?? topic}. Go ahead and try your next line—I will respond naturally and give you live feedback.`;
+    }
+    if (scenarioId === 'daily-cafe-catchup') {
+      return `Great question! Today I would recommend our toasted oat latte with a warm almond croissant—not overly sweet. Would you like to customize anything or ask about ingredients?`;
+    }
+    if (scenarioId === 'daily-travel-resolve') {
+      return `Certainly—the next express train leaves at 10:25 from Platform 4, and your ticket qualifies for a free transfer. Does that timing work for your connection, or should we check a later option?`;
+    }
+    if (topic === 'interview') {
+      return `Good question to ask in an interview! Our team values crisp ownership, transparent trade-offs, and fast iteration with users. How does that align with the way you like to work?`;
+    }
+    if (topic === 'public_speaking') {
+      return `Audience members usually ask that because they want real-world proof. Try answering with one concrete example or metric in two short sentences.`;
+    }
+    return `Good question! In a real social setting, keeping curiosity balanced works wonders—share your own view in one sentence first, then invite my perspective.`;
+  }
+
+  if (intent === 'short_reply') {
+    return `Good start! To build stronger fluency, try expanding that into two complete sentences—share *why* or add one concrete detail.`;
+  }
+
+  // Substantive turn: tailor to scenario progression + coach voice + keyword reflection
+  const stageList = SCENARIO_STAGE_LINES[scenarioId] ?? FOLLOW_UP_BANK['en-US'][topic];
+  const stageLine = stageList[turnIndex % stageList.length];
+  const keyword = extractMeaningfulKeyword(userText, language);
+
+  let opener = '';
+  if (keyword) {
+    if (char?.id === 'marcus') {
+      opener = `I like the energy around "${keyword}"—it gives your point real weight. `;
+    } else if (char?.id === 'sofia') {
+      opener = `That point about "${keyword}" feels very natural and relatable. `;
+    } else if (char?.id === 'kenji') {
+      opener = `Bringing up "${keyword}" adds helpful clarity. `;
+    } else {
+      opener = `Anchoring on "${keyword}" works effectively here. `;
+    }
+  } else if (char?.id === 'marcus') {
+    opener = `Strong delivery! `;
+  } else if (char?.id === 'sofia') {
+    opener = `I love how genuine that sounds. `;
+  } else if (char?.id === 'kenji') {
+    opener = `Thoughtful and measured. `;
+  } else {
+    opener = `Clear framing. `;
+  }
+
+  if (customPrompt?.trim() && turnIndex === 0) {
+    return `${opener}Keeping "${customPrompt.trim()}" in mind, what specific challenge or turning point happened next?`;
+  }
+
+  return `${opener}${stageLine}`;
 }
 
 export function generateBuiltInReply(params: {
@@ -196,11 +395,11 @@ export function generateBuiltInReply(params: {
   level: ProficiencyLevel;
   topic: TopicCategory;
   scenarioId: string;
+  customPrompt?: string;
   history: ConversationMessage[];
   userText: string;
 }): CoachReplyResult {
-  const { characterId, language, level, topic, history, userText } = params;
-  const character = CHARACTER_MAP[characterId];
+  const { characterId, language, level, topic, scenarioId, customPrompt, history, userText } = params;
   const userMsg: ConversationMessage = {
     id: 'temp-check',
     sender: 'user',
@@ -210,9 +409,8 @@ export function generateBuiltInReply(params: {
   };
 
   const detectedErrors = analyzeMessageErrors(userMsg, language, topic);
-  const turnIndex = history.filter((m) => m.sender === 'user').length;
-  const bank = FOLLOW_UP_BANK[language]?.[topic] ?? FOLLOW_UP_BANK['en-US'][topic];
-  const baseFollowUp = bank[turnIndex % bank.length];
+  const userTurnIndex = Math.max(0, history.filter((m) => m.sender === 'user').length - 1);
+  const intent = detectUserIntent(userText);
 
   let expression: CharacterExpression = 'encouraging';
   let coachingNote: string | undefined;
@@ -224,30 +422,45 @@ export function generateBuiltInReply(params: {
     expression = 'curious';
     const firstErr = detectedErrors[0];
     coachingNote = `Quick polish: "${firstErr.flaggedSegment}" → "${firstErr.suggestedCorrection}"`;
-  } else if (userText.trim().split(/\s+/).length >= 16) {
+  } else if (intent === 'question' || intent === 'help_request') {
+    expression = 'curious';
+    coachingNote =
+      intent === 'question'
+        ? 'Great interactive habit—asking natural questions builds rapport!'
+        : 'Take your time—try the sample phrase above in your own words.';
+  } else if (userText.trim().split(/\s+/).length >= 14) {
     expression = 'impressed';
     coachingNote = 'Great sentence depth and clarity!';
-  } else if (turnIndex >= 2) {
+  } else if (userTurnIndex >= 2) {
     expression = 'emphatic';
   }
 
-  let ackPrefix = '';
-  const keyword = extractMeaningfulKeyword(userText, language);
-  if (language === 'en-US') {
-    if (keyword) {
-      ackPrefix =
-        level === 'beginner'
-          ? `Good job mentioning "${keyword}"! `
-          : `Highlighting "${keyword}" works well here. `;
-    } else if (character?.id === 'marcus') {
-      ackPrefix = 'I hear the intention there! ';
-    } else if (character?.id === 'elena') {
-      ackPrefix = 'Thank you for sharing that context. ';
-    }
+  const intentReply = buildIntentReply({
+    intent,
+    userText,
+    characterId,
+    language,
+    level,
+    topic,
+    scenarioId,
+    customPrompt,
+    turnIndex: userTurnIndex,
+  });
+
+  if (intentReply) {
+    return {
+      replyText: intentReply,
+      expression,
+      coachingNote,
+      engineUsed: 'built-in',
+    };
   }
 
+  const bank = FOLLOW_UP_BANK[language]?.[topic] ?? FOLLOW_UP_BANK['en-US'][topic];
+  const baseFollowUp = bank[userTurnIndex % bank.length];
+
   return {
-    replyText: `${ackPrefix}${baseFollowUp}`,
+    replyText: baseFollowUp,
     expression,
     coachingNote,
     engineUsed: 'built-in',
@@ -293,7 +506,7 @@ export async function generateCoachReply(params: {
         `Practice Language: ${langCfg.name} (${langCfg.nativeName}, code ${langCfg.code}). Reply ONLY in ${langCfg.name}.`,
         `Learner Proficiency: ${level}. Topic: ${scenario?.title ?? topic}.`,
         customPrompt ? `Custom scenario context: ${customPrompt}` : '',
-        `Respond naturally in 2-3 conversational sentences, ask one relevant follow-up question, and include a concise coaching_note in English if helpful.`,
+        `Respond naturally to what the user just said in 2-3 conversational sentences, answer any question they asked, ask one relevant follow-up question, and include a concise coaching_note in English if helpful.`,
       ]
         .filter(Boolean)
         .join('\n');
@@ -348,6 +561,7 @@ export async function generateCoachReply(params: {
     level,
     topic,
     scenarioId,
+    customPrompt,
     history,
     userText,
   });

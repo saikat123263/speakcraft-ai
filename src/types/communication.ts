@@ -170,6 +170,7 @@ export interface AssessmentReport {
   vocabularyUpgrades: VocabularyUpgrade[];
   strengths: string[];
   weaknesses: string[];
+  dimensionReasons?: Record<keyof DimensionScores, string>;
   actionDrills: ActionDrill[];
   stats: {
     userTurns: number;
@@ -180,6 +181,14 @@ export interface AssessmentReport {
     fillerCount: number;
     voiceTurns: number;
   };
+}
+
+export interface DailyActivityEntry {
+  dateKey: string; // Local YYYY-MM-DD
+  sessions: number;
+  liveTurns: number;
+  wordsPracticed: number;
+  minutes: number;
 }
 
 export interface SessionRecord {
@@ -204,5 +213,6 @@ export interface AppSettings {
   useGeminiWhenAvailable: boolean;
   autoSpeakResponses: boolean;
   speechRateMultiplier: number;
+  dailyGoalMinutes: number;
   preferredVoiceUriByLang: Partial<Record<LanguageCode, string>>;
 }

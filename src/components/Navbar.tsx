@@ -16,6 +16,8 @@ interface NavbarProps {
   onNavigate: (view: AppView) => void;
   onOpenSettings: () => void;
   streakDays: number;
+  todayMinutes: number;
+  dailyGoalMinutes: number;
   hasGeminiKey: boolean;
   latestScore: number;
 }
@@ -25,6 +27,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onNavigate,
   onOpenSettings,
   streakDays,
+  todayMinutes,
+  dailyGoalMinutes,
   hasGeminiKey,
   latestScore,
 }) => {
@@ -96,13 +100,21 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Status & Settings */}
         <div className="flex shrink-0 items-center gap-2">
-          <div
-            className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E8E4DC] bg-white px-3 py-1.5 text-xs font-semibold text-[#14171F] lg:flex"
-            title="Distinct active practice days"
+          <button
+            type="button"
+            onClick={() => onNavigate('progress')}
+            className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E8E4DC] bg-white px-3 py-1.5 text-xs font-semibold text-[#14171F] transition hover:border-[#E85D3F]/45 hover:bg-[#FAF8F5] lg:flex"
+            title={`Today's activity: ${todayMinutes}/${dailyGoalMinutes} min · Current streak: ${streakDays} day(s)`}
           >
-            <Flame className="h-3.5 w-3.5 text-[#E85D3F]" />
-            <span>{streakDays}d active</span>
-          </div>
+            <Flame className={`h-3.5 w-3.5 ${todayMinutes > 0 || streakDays > 0 ? 'text-[#E85D3F]' : 'text-[#8C92A0]'}`} />
+            <span>
+              {todayMinutes > 0
+                ? `${todayMinutes}m today · ${streakDays}d`
+                : streakDays > 0
+                  ? `${streakDays}d streak`
+                  : '0m today'}
+            </span>
+          </button>
 
           <button
             type="button"
