@@ -6,15 +6,13 @@ Works **100% out of the box** with zero external API keys using built-in multili
 
 ---
 
-## Run This Website (Direct Links)
+## Live Website (Open in Browser)
 
-| Launch Option | Direct Link | Notes |
-| --- | --- | --- |
-| **Live Website (GitHub Pages)** | **[https://saikat123263.github.io/speakcraft-ai/](https://saikat123263.github.io/speakcraft-ai/)** | Auto-deployed from `main` via GitHub Actions |
-| **Instant Browser Run (StackBlitz)** | **[https://stackblitz.com/github/saikat123263/speakcraft-ai](https://stackblitz.com/github/saikat123263/speakcraft-ai)** | Opens & runs the full Vite app directly in your browser with zero setup |
-| **Local Development Server** | **[http://localhost:5173/](http://localhost:5173/)** | Available after running `npm install && npm run dev` |
+**[Launch SpeakCraft AI Live → https://saikat123263.github.io/speakcraft-ai/](https://saikat123263.github.io/speakcraft-ai/)**
 
-> **One-time GitHub Pages setup (if not yet enabled):** In your repository, go to **Settings → Pages → Build and deployment → Source** and select **GitHub Actions** (if not auto-enabled by the workflow).
+- Hosted directly on **GitHub Pages** and auto-deployed from `main` via GitHub Actions.
+- Works immediately in Chrome, Edge, or any modern browser with zero installation.
+- *(Want to run locally on `localhost` instead? Follow [Getting Started (Run Locally)](#getting-started-run-locally) below first — `localhost:5173` only works while the Vite dev server is running.)*
 
 ---
 
@@ -134,14 +132,18 @@ speakcraft-ai/
 
 ---
 
-## Getting Started
+## Getting Started (Run Locally)
+
+If you cloned the repository and want to run it locally instead of using [the live GitHub Pages site](https://saikat123263.github.io/speakcraft-ai/), make sure you `cd` into the folder containing `package.json` and start the Vite dev server:
 
 ```bash
+git clone https://github.com/saikat123263/speakcraft-ai.git
+cd speakcraft-ai
 npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite (typically `http://localhost:5173`).
+While `npm run dev` is running in your terminal, open `http://localhost:5173/` in your browser (opening `localhost:5173` without starting `npm run dev` will show `ERR_CONNECTION_REFUSED`).
 
 ### Available Scripts
 
