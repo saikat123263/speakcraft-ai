@@ -6,6 +6,18 @@ Works **100% out of the box** with zero external API keys using built-in multili
 
 ---
 
+## Run This Website (Direct Links)
+
+| Launch Option | Direct Link | Notes |
+| --- | --- | --- |
+| **Live Website (GitHub Pages)** | **[https://saikat123263.github.io/speakcraft-ai/](https://saikat123263.github.io/speakcraft-ai/)** | Auto-deployed from `main` via GitHub Actions |
+| **Instant Browser Run (StackBlitz)** | **[https://stackblitz.com/github/saikat123263/speakcraft-ai](https://stackblitz.com/github/saikat123263/speakcraft-ai)** | Opens & runs the full Vite app directly in your browser with zero setup |
+| **Local Development Server** | **[http://localhost:5173/](http://localhost:5173/)** | Available after running `npm install && npm run dev` |
+
+> **One-time GitHub Pages setup (if not yet enabled):** In your repository, go to **Settings → Pages → Build and deployment → Source** and select **GitHub Actions** (if not auto-enabled by the workflow).
+
+---
+
 ## Core Features
 
 1. **Multiple Languages (8 Languages)**
